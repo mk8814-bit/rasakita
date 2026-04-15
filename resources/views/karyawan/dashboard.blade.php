@@ -59,17 +59,17 @@
             <div class="stats-grid" style="grid-template-columns:repeat(3, 1fr);">
                 <div class="stat-card">
                     <div class="stat-icon warning"><i class="fas fa-fire"></i></div>
-                    <div class="stat-value">{{ $totalPendingCount }} <span style="font-size:1rem;color:var(--text-muted);">Pesanan</span></div>
+                    <div class="stat-value">{{ $totalPendingCount }}</div>
                     <div class="stat-label">Sedang Diproses</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon success"><i class="fas fa-check-double"></i></div>
-                    <div class="stat-value">{{ $readyCount }} <span style="font-size:1rem;color:var(--text-muted);">Pesanan</span></div>
+                    <div class="stat-value">{{ $readyCount }}</div>
                     <div class="stat-label">Siap Diantar</div>
                 </div>
                 <div class="stat-card">
                     <div class="stat-icon info"><i class="fas fa-clipboard-check"></i></div>
-                    <div class="stat-value">{{ $completedToday }} <span style="font-size:1rem;color:var(--text-muted);">Pesanan</span></div>
+                    <div class="stat-value">{{ $completedToday }}</div>
                     <div class="stat-label">Selesai Hari Ini</div>
                 </div>
             </div>
@@ -94,17 +94,11 @@
                                 <div style="font-size:0.82rem;color:var(--text-muted);margin-bottom:6px;">
                                     <i class="fas fa-user"></i> {{ $order->user->name ?? '-' }}
                                 </div>
-                                <button class="btn btn-xs btn-outline" style="width:100%;margin:8px 0;font-size:0.75rem" onclick="document.getElementById('details-{{ $order->id }}').style.display = document.getElementById('details-{{ $order->id }}').style.display === 'none' ? 'block' : 'none'">
-                                    <i class="fas fa-list"></i> Detail Pesanan
-                                </button>
-                                <div id="details-{{ $order->id }}" style="display:none;background:var(--cream-dark);padding:8px;border-radius:var(--radius-sm);margin-bottom:8px;">
-                                    @foreach($order->items as $item)
-                                        <div style="font-size:0.82rem;padding:3px 0;display:flex;justify-content:space-between;border-bottom:1px solid rgba(0,0,0,0.05);">
-                                            <span>{{ $item->menu->name ?? '-' }}</span>
-                                            <strong>x{{ $item->quantity }}</strong>
-                                        </div>
-                                    @endforeach
-                                </div>
+                                @foreach($order->items as $item)
+                                    <div style="font-size:0.82rem;padding:3px 0;">
+                                        • {{ $item->menu->name ?? '-' }} <strong>x{{ $item->quantity }}</strong>
+                                    </div>
+                                @endforeach
                                 @if($order->notes)
                                     <div style="font-size:0.78rem;color:var(--warning);margin-top:6px;">
                                         📝 {{ $order->notes }}
@@ -164,11 +158,9 @@
                                 <div style="font-size:0.82rem;color:var(--text-muted);">
                                     {{ $order->user->name ?? '-' }}
                                 </div>
-                                <div style="display:flex;gap:6px;margin-top:12px;">
-                                    <button class="btn btn-sm btn-success" style="width:100%;" onclick="updateStatus({{ $order->id }}, 'completed')">
-                                        <i class="fas fa-check-double"></i> {{ $order->type === 'dine_in' ? 'Siap di antar' : 'Takeaway' }}
-                                    </button>
-                                </div>
+                                <button class="btn btn-sm btn-success" style="width:100%;margin-top:12px;" onclick="updateStatus({{ $order->id }}, 'completed')">
+                                    <i class="fas fa-check-double"></i> Tandai Selesai
+                                </button>
                             </div>
                         @endforeach
                     </div>

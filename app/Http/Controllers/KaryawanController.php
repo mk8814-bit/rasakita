@@ -14,7 +14,7 @@ class KaryawanController extends Controller
             ->orderBy('created_at')
             ->get();
 
-        $completedToday = Order::whereDate('updated_at', today())
+        $completedToday = Order::whereDate('created_at', today())
             ->whereIn('status', ['delivered', 'completed'])
             ->count();
 
@@ -48,7 +48,7 @@ class KaryawanController extends Controller
             ->when($request->status, fn($q, $s) => $q->where('status', $s))
             ->when($request->date, fn($q, $d) => $q->whereDate('created_at', $d))
             ->orderByDesc('created_at')
-            ->paginate(15);
+            ->simplePaginate(15);
 
         return view('karyawan.order-history', compact('orders'));
     }

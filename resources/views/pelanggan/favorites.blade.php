@@ -30,7 +30,7 @@
                         <div class="menu-card" id="fav-card-{{ $fav->menu->id }}">
                             <div class="menu-card-image">
                                 @if($fav->menu->image)
-                                    <img src="{{ Str::startsWith($fav->menu->image, 'http') ? $fav->menu->image : asset('storage/' . $fav->menu->image) }}" alt="{{ $fav->menu->name }}">
+                                    <img src="{{ \Illuminate\Support\Str::startsWith($fav->menu->image, 'http') ? $fav->menu->image : asset('storage/' . $fav->menu->image) }}" alt="{{ $fav->menu->name }}">
                                 @else
                                     {{ $fav->menu->category->icon ?? '🍽️' }}
                                 @endif

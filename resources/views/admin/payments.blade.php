@@ -48,17 +48,14 @@
                                     </td>
                                     <td style="font-size:0.82rem;color:var(--text-muted);">{{ $payment->paid_at ? $payment->paid_at->format('d/m/Y H:i') : '-' }}</td>
                                     <td>
-                                        <div style="display:flex;gap:4px;flex-wrap:wrap;align-items:center;">
-                                        @if($payment->payment_proof)
-                                            <a href="{{ asset('storage/' . $payment->payment_proof) }}" target="_blank" class="btn btn-xs btn-outline-primary" title="Lihat Bukti"><i class="fas fa-image"></i></a>
-                                        @endif
                                         @if($payment->status === 'waiting_approval')
-                                                <button class="btn btn-xs btn-success" onclick="approvePayment({{ $payment->id }})" title="Setujui"><i class="fas fa-check"></i></button>
-                                                <button class="btn btn-xs btn-danger" onclick="rejectPayment({{ $payment->id }})" title="Tolak"><i class="fas fa-times"></i></button>
-                                        @elseif($payment->status !== 'waiting_approval' && !$payment->payment_proof)
+                                            <div style="display:flex;gap:4px;">
+                                                <button class="btn btn-xs btn-success" onclick="approvePayment({{ $payment->id }})"><i class="fas fa-check"></i></button>
+                                                <button class="btn btn-xs btn-danger" onclick="rejectPayment({{ $payment->id }})"><i class="fas fa-times"></i></button>
+                                            </div>
+                                        @else
                                             <span style="color:var(--text-muted);font-size:0.82rem;">-</span>
                                         @endif
-                                        </div>
                                     </td>
                                 </tr>
                             @endforeach

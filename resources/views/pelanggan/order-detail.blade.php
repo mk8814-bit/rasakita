@@ -12,83 +12,12 @@
                 <h2>Detail Pesanan #{{ $order->order_number }}</h2>
                 <p>Informasi lengkap pesanan Anda</p>
             </div>
+            <div class="top-bar-right">
+                <a href="{{ route('pelanggan.orders') }}" class="btn btn-sm btn-outline"><i class="fas fa-arrow-left"></i> Kembali</a>
+            </div>
         </div>
 
         <div class="page-content">
-            <div class="active-order-status" style="background: white; border-radius: 12px; padding: 25px; margin-bottom: 25px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); border-left: 5px solid {{ $order->status === 'cancelled' ? '#f44336' : '#4CAF50' }};">
-                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 25px;">
-                    <h3 style="margin: 0; font-size: 1.2rem; color: #333; font-weight: 700;">
-                        <i class="fas fa-receipt" style="color: {{ $order->status === 'cancelled' ? '#f44336' : '#4CAF50' }}; margin-right: 8px;"></i>
-                        #{{ $order->order_number }}
-                    </h3>
-                    <a href="{{ route('pelanggan.orders') }}" style="font-size: 0.85rem; padding: 5px 15px; border: 1px solid #4CAF50; color: #4CAF50; border-radius: 20px; text-decoration: none; white-space: nowrap;">
-                        &larr; Kembali
-                    </a>
-                </div>
-                
-                @php
-                    if ($order->type === 'dine_in') {
-                        $steps = [
-                            'pending' => ['icon' => 'fa-clock', 'label' => 'Menunggu Pembayaran'],
-                            'confirmed' => ['icon' => 'fa-check-circle', 'label' => 'Dikonfirmasi'],
-                            'preparing' => ['icon' => 'fa-fire-burner', 'label' => 'Sedang Dimasak'],
-                            'ready' => ['icon' => 'fa-check-double', 'label' => 'Selesai Dimasak'],
-                            'delivered' => ['icon' => 'fa-concierge-bell', 'label' => 'Siap Diantar ke Meja']
-                        ];
-                    } else {
-                        $steps = [
-                            'pending' => ['icon' => 'fa-clock', 'label' => 'Menunggu Pembayaran'],
-                            'confirmed' => ['icon' => 'fa-check-circle', 'label' => 'Dikonfirmasi'],
-                            'preparing' => ['icon' => 'fa-fire-burner', 'label' => 'Sedang Dimasak'],
-                            'delivered' => ['icon' => 'fa-check-double', 'label' => 'Selesai Dimasak'],
-                            'ready' => ['icon' => 'fa-bag-shopping', 'label' => 'Siap Diambil']
-                        ];
-                    }
-                    
-                    if ($order->status === 'completed') {
-                        $steps['completed'] = ['icon' => 'fa-star', 'label' => 'Selesai'];
-                    }
-
-                    if($order->status === 'cancelled') {
-                        $steps = [
-                            'pending' => ['icon' => 'fa-clock', 'label' => 'Menunggu Pembayaran'],
-                            'cancelled' => ['icon' => 'fa-times-circle', 'label' => 'Dibatalkan']
-                        ];
-                    }
-
-                    $statusKeys = array_keys($steps);
-                    $currentStatusIndex = array_search($order->status, $statusKeys);
-                    if($currentStatusIndex === false) {
-                       $currentStatusIndex = count($steps) - 1; // fallback
-                    }
-                @endphp
-                
-                <div class="stepper-wrapper" style="position: relative; padding: 0 20px;">
-                    <!-- Stepper Line -->
-                    <div style="position: absolute; top: 20px; left: 50px; right: 50px; height: 4px; background: #eee; z-index: 1;">
-                        <div style="width: {{ $currentStatusIndex > 0 ? ($currentStatusIndex / (count($steps) - 1)) * 100 : 0 }}%; height: 100%; background: {{ $order->status === 'cancelled' ? '#f44336' : '#4CAF50' }}; transition: width 0.5s ease-in-out;"></div>
-                    </div>
-                    
-                    <div class="stepper-steps" style="display: flex; justify-content: space-between; position: relative; z-index: 3;">
-                        @php $i = 0; @endphp
-                        @foreach($steps as $key => $step)
-                            @php 
-                                $isActive = $i <= $currentStatusIndex; 
-                                $isCurrent = $order->status == $key;
-                                $color = ($order->status === 'cancelled' && $isActive) ? '#f44336' : '#4CAF50';
-                            @endphp
-                            <div class="step-item" style="display: flex; flex-direction: column; align-items: center; width: 100px; text-align: center;">
-                                <div class="step-icon" style="width: 45px; height: 45px; border-radius: 50%; background: {{ $isActive ? $color : '#fff' }}; color: {{ $isActive ? '#fff' : '#ccc' }}; border: 3px solid {{ $isActive ? $color : '#eee' }}; display: flex; align-items: center; justify-content: center; font-size: 1.2rem; margin-bottom: 10px; transition: all 0.3s ease; {{ $isCurrent ? 'box-shadow: 0 0 0 5px '.($order->status==="cancelled" ? "rgba(244,67,54,0.2)" : "rgba(76, 175, 80, 0.2)").'; transform: scale(1.1);' : '' }}">
-                                    <i class="fas {{ $step['icon'] }}"></i>
-                                </div>
-                                <span style="font-size: 0.85rem; color: {{ $isCurrent ? '#333' : ($isActive ? '#666' : '#aaa') }}; font-weight: {{ $isCurrent ? '700' : ($isActive ? '600' : '500') }}; line-height: 1.3;">{{ $step['label'] }}</span>
-                            </div>
-                            @php $i++; @endphp
-                        @endforeach
-                    </div>
-                </div>
-            </div>
-
             <div class="card">
                 <div class="card-header">
                     <h3>Status: <strong style="text-transform: uppercase;">{{ str_replace('_', ' ', $order->status) }}</strong></h3>

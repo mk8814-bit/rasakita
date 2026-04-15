@@ -8,10 +8,8 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\DB;
+use Barryvdh\DomPDF\Facade\Pdf;
 
-use App\Models\Menu;
-use App\Models\Category;
-use Illuminate\Support\Str;
 class AdminController extends Controller
 {
     public function dashboard(Request $request)
@@ -40,27 +38,17 @@ class AdminController extends Controller
             $chartData = Payment::where('status', 'approved')
                 ->whereYear('paid_at', $year)
                 ->whereMonth('paid_at', $month)
-                ->get()
-                ->groupBy(function($item) {
-                    return \Carbon\Carbon::parse($item->paid_at)->format('j');
-                })->map(function($row, $key) {
-                    return (object)[
-                        'day' => (int)$key,
-                        'total' => $row->sum('amount')
-                    ];
-                })->sortBy('day')->values();
+                ->selectRaw('DAY(paid_at) as day, SUM(amount) as total')
+                ->groupByRaw('DAY(paid_at)')
+                ->orderBy('day')
+                ->get();
         } else {
             $chartData = Payment::where('status', 'approved')
                 ->whereYear('paid_at', $year)
-                ->get()
-                ->groupBy(function($item) {
-                    return \Carbon\Carbon::parse($item->paid_at)->format('n');
-                })->map(function($row, $key) {
-                    return (object)[
-                        'month' => (int)$key,
-                        'total' => $row->sum('amount')
-                    ];
-                })->sortBy('month')->values();
+                ->selectRaw('MONTH(paid_at) as month, SUM(amount) as total')
+                ->groupByRaw('MONTH(paid_at)')
+                ->orderBy('month')
+                ->get();
         }
 
         // Pending payments
@@ -101,15 +89,9 @@ class AdminController extends Controller
         return response()->json(['message' => 'Pembayaran ditolak']);
     }
 
-    public function users(Request $request)
+    public function users()
     {
         $users = User::where('role', '!=', 'superadmin')
-            ->when($request->search, function($q, $s) {
-                $q->where(function($query) use ($s) {
-                    $query->where('name', 'like', "%{$s}%")
-                          ->orWhere('email', 'like', "%{$s}%");
-                });
-            })
             ->orderByDesc('created_at')
             ->simplePaginate(15);
         return view('admin.users', compact('users'));
@@ -143,7 +125,6 @@ class AdminController extends Controller
             'email' => 'required|email|unique:users,email,' . $user->id,
             'phone' => 'nullable|string|max:20',
             'role' => 'required|in:admin,karyawan,pelanggan',
-            'is_active' => 'boolean',
         ]);
 
         $user->update([
@@ -151,7 +132,6 @@ class AdminController extends Controller
             'email' => $request->email,
             'phone' => $request->phone,
             'role' => $request->role,
-            'is_active' => $request->has('is_active') ? $request->is_active : $user->is_active,
         ]);
 
         return response()->json(['message' => 'Data pengguna diperbarui']);
@@ -196,101 +176,86 @@ class AdminController extends Controller
         if ($period === 'monthly') {
             $data = Payment::where('status', 'approved')
                 ->whereYear('paid_at', $year)
-                ->get()
-                ->groupBy(function($item) {
-                    return \Carbon\Carbon::parse($item->paid_at)->format('n');
-                })->map(function($row, $key) {
-                    return (object)[
-                        'period_num' => (int)$key,
-                        'period_name' => \Carbon\Carbon::parse($row->first()->paid_at)->translatedFormat('F'),
-                        'total' => $row->sum('amount'),
-                        'count' => $row->count()
-                    ];
-                })->sortBy('period_num')->values();
+                ->selectRaw('MONTH(paid_at) as period_num, MONTHNAME(paid_at) as period_name, SUM(amount) as total, COUNT(*) as count')
+                ->groupByRaw('MONTH(paid_at), MONTHNAME(paid_at)')
+                ->orderBy('period_num')
+                ->get();
         } else {
             $data = Payment::where('status', 'approved')
-                ->get()
-                ->groupBy(function($item) {
-                    return \Carbon\Carbon::parse($item->paid_at)->format('Y');
-                })->map(function($row, $key) {
-                    return (object)[
-                        'period_num' => (int)$key,
-                        'period_name' => $key,
-                        'total' => $row->sum('amount'),
-                        'count' => $row->count()
-                    ];
-                })->sortBy('period_num')->values();
+                ->selectRaw('YEAR(paid_at) as period_num, YEAR(paid_at) as period_name, SUM(amount) as total, COUNT(*) as count')
+                ->groupByRaw('YEAR(paid_at)')
+                ->orderBy('period_num')
+                ->get();
         }
 
         return view('admin.reports', compact('data', 'period', 'year'));
     }
 
-    // ---- MENU MANAGEMENT ----
-    public function menus(Request $request)
+    public function exportReport(Request $request)
     {
-        $menus = Menu::with('category')
-            ->when($request->search, fn($q, $s) => $q->where('name', 'like', "%{$s}%"))
-            ->when($request->category_id, fn($q, $c) => $q->where('category_id', $c))
-            ->orderByDesc('created_at')
-            ->simplePaginate(15);
+        $period = $request->input('period', 'monthly');
+        $year = $request->input('year', date('Y'));
+        $format = $request->input('format', 'csv');
 
-        $categories = Category::all();
-        return view('admin.menus', compact('menus', 'categories'));
-    }
-
-    public function storeMenu(Request $request)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric|min:0',
-            'description' => 'nullable|string',
-            'image' => 'nullable|image|max:2048',
-            'is_available' => 'boolean',
-            'is_featured' => 'boolean',
-        ]);
-
-        $data = $request->only('name', 'category_id', 'price', 'description', 'is_available', 'is_featured');
-        $data['slug'] = Str::slug($request->name) . '-' . Str::random(5);
-
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('menus', 'public');
+        if ($period === 'monthly') {
+            $data = Payment::where('status', 'approved')
+                ->whereYear('paid_at', $year)
+                ->selectRaw('MONTH(paid_at) as period_num, MONTHNAME(paid_at) as period_name, SUM(amount) as total, COUNT(*) as count')
+                ->groupByRaw('MONTH(paid_at), MONTHNAME(paid_at)')
+                ->orderBy('period_num')
+                ->get();
+        } else {
+            $data = Payment::where('status', 'approved')
+                ->selectRaw('YEAR(paid_at) as period_num, YEAR(paid_at) as period_name, SUM(amount) as total, COUNT(*) as count')
+                ->groupByRaw('YEAR(paid_at)')
+                ->orderBy('period_num')
+                ->get();
         }
 
-        Menu::create($data);
-        return response()->json(['message' => 'Menu berhasil ditambahkan']);
-    }
-
-    public function updateMenu(Request $request, Menu $menu)
-    {
-        $request->validate([
-            'name' => 'required|string|max:255',
-            'category_id' => 'required|exists:categories,id',
-            'price' => 'required|numeric|min:0',
-            'description' => 'nullable|string',
-            'image' => 'nullable|image|max:2048',
-        ]);
-
-        $data = $request->only('name', 'category_id', 'price', 'description', 'is_available', 'is_featured');
-
-        if ($request->hasFile('image')) {
-            $data['image'] = $request->file('image')->store('menus', 'public');
+        if ($format === 'csv') {
+            return $this->exportCsv($data, $period, $year);
+        } elseif ($format === 'pdf') {
+            return $this->exportPdf($data, $period, $year);
         }
-
-        $menu->update($data);
-        return response()->json(['message' => 'Menu berhasil diperbarui']);
     }
 
-    public function deleteMenu(Menu $menu)
+    private function exportCsv($data, $period, $year)
     {
-        $menu->delete();
-        return response()->json(['message' => 'Menu berhasil dihapus']);
+        $fileName = "Laporan_Keuangan_{$period}_{$year}.csv";
+        $headers = [
+            "Content-type"        => "text/csv",
+            "Content-Disposition" => "attachment; filename=$fileName",
+            "Pragma"              => "no-cache",
+            "Cache-Control"       => "must-revalidate, post-check=0, pre-check=0",
+            "Expires"             => "0"
+        ];
+
+        $columns = ['Periode', 'Jumlah Transaksi', 'Total Pendapatan', 'Rata-rata'];
+
+        $callback = function() use($data, $columns) {
+            $file = fopen('php://output', 'w');
+            fputcsv($file, $columns);
+
+            $grandTotal = 0;
+            $grandCount = 0;
+
+            foreach ($data as $row) {
+                $avg = $row->total / max($row->count, 1);
+                fputcsv($file, [$row->period_name, $row->count, $row->total, $avg]);
+                $grandTotal += $row->total;
+                $grandCount += $row->count;
+            }
+
+            fputcsv($file, ['TOTAL', $grandCount, $grandTotal, $grandTotal / max($grandCount, 1)]);
+            fclose($file);
+        };
+
+        return response()->stream($callback, 200, $headers);
     }
 
-    public function toggleMenuStatus(Menu $menu)
+    private function exportPdf($data, $period, $year)
     {
-        $menu->update(['is_available' => !$menu->is_available]);
-        $msg = $menu->is_available ? 'Menu dipulihkan menjadi Tersedia' : 'Menu telah disembunyikan (Habis)';
-        return response()->json(['message' => $msg]);
+        $pdf = Pdf::loadView('admin.reports-pdf', compact('data', 'period', 'year'));
+        return $pdf->download("Laporan_Keuangan_{$period}_{$year}.pdf");
     }
 }

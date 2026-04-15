@@ -45,13 +45,25 @@
 
                         <hr style="margin: 24px 0; border: 0; border-top: 1px solid var(--cream-dark);">
                         
-                        <a href="{{ route('pelanggan.thank-you', $order->id) }}" class="btn btn-primary" style="width: 100%; text-align: center; font-size: 1.05rem; padding: 12px; display: inline-block;">
-                            <i class="fas fa-check-circle"></i> Saya Sudah Transfer / Lanjut
-                        </a>
+                        <h4 style="margin-bottom: 15px; color: var(--text-secondary); font-size: 1rem;"><i class="fas fa-camera"></i> Upload Bukti Pembayaran</h4>
+                        @if($order->payment && $order->payment->status === 'waiting_approval')
+                            <div class="alert alert-success" style="margin-bottom: 15px;">
+                                <i class="fas fa-clock"></i>
+                                Bukti pembayaran telah diunggah! Anda dapat mengunggah ulang jika terdapat kesalahan.
+                            </div>
+                        @endif
+                        
+                        <form action="{{ route('pelanggan.payment.upload', $order->id) }}" method="POST" enctype="multipart/form-data">
+                            @csrf
+                            <div class="form-group" style="margin-bottom: 20px;">
+                                <label style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px;">Pilih Gambar Struk/Bukti Transfer (Max 2MB)</label>
+                                <input type="file" name="payment_proof" required style="display: block; width: 100%; padding: 10px; font-size: 1rem; cursor: pointer; border: 2px dashed var(--terracotta); border-radius: var(--radius-md); background: #fafafa;" accept="image/*">
+                            </div>
+                            <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 1.05rem; padding: 12px;"><i class="fas fa-check-circle"></i> Konfirmasi Pembayaran</button>
+                        </form>
                     </div>
                 </div>
 
-                <div>
                 {{-- Order Summary --}}
                 <div class="card" style="height:fit-content;">
                     <div class="card-header">
@@ -97,7 +109,6 @@
                             <strong style="color:var(--terracotta);">Rp {{ number_format($order->total, 0, ',', '.') }}</strong>
                         </div>
                     </div>
-                </div>
                 </div>
             </div>
         </div>

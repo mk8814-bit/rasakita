@@ -46,8 +46,12 @@
                                     <tr id="cart-row-{{ $id }}">
                                         <td>
                                             <div style="display:flex;align-items:center;gap:12px;">
-                                                <div style="width:48px;height:48px;border-radius:10px;background:var(--cream-dark);display:flex;align-items:center;justify-content:center;font-size:1.5rem;">
-                                                    🍽️
+                                                <div style="width:48px;height:48px;border-radius:10px;background:var(--cream-dark);display:flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden;">
+                                                    @if(!empty($item['image']))
+                                                        <img src="{{ \Illuminate\Support\Str::startsWith($item['image'], 'http') ? $item['image'] : asset('storage/' . $item['image']) }}" style="width:100%;height:100%;object-fit:cover;">
+                                                    @else
+                                                        🍽️
+                                                    @endif
                                                 </div>
                                                 <strong>{{ $item['name'] }}</strong>
                                             </div>
@@ -77,9 +81,10 @@
                             <span>Subtotal</span>
                             <strong id="grandTotal">Rp {{ number_format($grandTotal, 0, ',', '.') }}</strong>
                         </div>
+                        @php $taxRate = \App\Models\Setting::getValue('tax_percentage', 10); @endphp
                         <div style="display:flex;justify-content:space-between;margin-bottom:12px;color:var(--text-muted);">
-                            <span>Pajak (10%)</span>
-                            <span id="taxTotal">Rp {{ number_format($grandTotal * 0.1, 0, ',', '.') }}</span>
+                            <span>Pajak ({{ $taxRate }}%)</span>
+                            <span id="taxTotal">Rp {{ number_format($grandTotal * ($taxRate / 100), 0, ',', '.') }}</span>
                         </div>
                         <hr style="border:none;border-top:2px solid var(--cream-dark);margin:16px 0;">
                         <div style="display:flex;justify-content:space-between;font-size:1.15rem;">

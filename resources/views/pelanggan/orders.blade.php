@@ -15,7 +15,6 @@
         </div>
 
         <div class="page-content">
-
             @if($orders->count() > 0)
                 @foreach($orders as $order)
                     <div class="order-card">
@@ -56,10 +55,21 @@
                             </div>
                         </div>
 
+                        <div class="order-items-list">
+                            @foreach($order->items as $item)
+                                <div class="order-item-row">
+                                    <div>
+                                        <span style="font-weight:600;">{{ $item->menu->name ?? 'Menu dihapus' }}</span>
+                                        <span style="color:var(--text-muted);font-size:0.82rem;"> x{{ $item->quantity }}</span>
+                                    </div>
+                                    <span>Rp {{ number_format($item->subtotal, 0, ',', '.') }}</span>
+                                </div>
+                            @endforeach
+                        </div>
+
                         <div style="display:flex;justify-content:space-between;align-items:center;margin-top:16px;padding-top:16px;border-top:2px solid var(--cream-dark);">
                             <strong style="font-size:1.1rem;color:var(--terracotta);">Total: Rp {{ number_format($order->total, 0, ',', '.') }}</strong>
                             <div style="display:flex;gap:8px;">
-                                <a href="{{ route('pelanggan.orders.detail', $order->id) }}" class="btn btn-sm btn-outline-primary" style="font-size: 0.85rem; padding: 5px 12px; border: 1px solid #4CAF50; color: #4CAF50; border-radius: 20px; text-decoration: none;">Detail Pesanan</a>
                                 @if($order->payment && $order->payment->status === 'pending')
                                     <a href="{{ route('pelanggan.payment', $order->id) }}" class="btn btn-sm btn-primary">
                                         <i class="fas fa-credit-card"></i> Bayar
@@ -76,7 +86,7 @@
                 @endforeach
 
                 <div class="pagination">
-                    {{ $orders->links('vendor.pagination.simple-custom') }}
+                    {{ $orders->links() }}
                 </div>
             @else
                 <div class="empty-state">

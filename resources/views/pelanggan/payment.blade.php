@@ -86,7 +86,7 @@
                             <span>Rp {{ number_format($order->subtotal, 0, ',', '.') }}</span>
                         </div>
                         <div style="display:flex;justify-content:space-between;margin-bottom:6px;color:var(--text-muted);">
-                            <span>Pajak (10%)</span>
+                            <span>Pajak ({{ \App\Models\Setting::getValue('tax', 10) }}%)</span>
                             <span>Rp {{ number_format($order->tax, 0, ',', '.') }}</span>
                         </div>
                         <hr style="border:none;border-top:2px solid var(--cream-dark);margin:12px 0;">
@@ -103,10 +103,40 @@
 @endsection
 
 @section('scripts')
+{{-- Midtrans Snap JS --}}
+<script src="https://app.sandbox.midtrans.com/snap/snap.js" data-client-key="{{ env('MIDTRANS_CLIENT_KEY') }}"></script>
 <script>
     function payWithMidtrans() {
-        // Redirect to the manual upload and detail page
-        window.location.href = "{{ route('pelanggan.payment.instruction', $order->id) }}";
+        // In production, you'd get snap token from server
+        // For demo, we simulate the payment callback
+        const midtransParams = @json($midtransParams ?? []);
+
+        // Try Midtrans Snap if available
+        if (typeof snap !== 'undefined') {
+            // You need a snap token from server in production
+            // snap.pay(snapToken, { ... });
+        }
+
+        // Demo: simulate successful payment
+        if (confirm('Simulasi Pembayaran: Apakah Anda ingin melanjutkan pembayaran sebesar Rp ' + formatRupiah({{ (int)$order->total }}).replace('Rp ', '') + '?')) {
+            processPayment();
+        }
+    }
+
+    async function processPayment() {
+        try {
+            const resp = await apiCall(`/pelanggan/payment/{{ $order->id }}/callback`, 'POST', {
+                transaction_id: 'TXN-' + Date.now(),
+                order_id: '{{ $order->order_number }}',
+                payment_type: 'bank_transfer',
+                transaction_status: 'settlement',
+                gross_amount: {{ (int)$order->total }}
+            });
+            showToast('Memproses pembayaran...');
+            setTimeout(() => window.location.href = resp.redirect_url, 1500);
+        } catch (e) {
+            showToast(e.message, 'error');
+        }
     }
 </script>
 @endsection

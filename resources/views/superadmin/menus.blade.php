@@ -19,10 +19,10 @@
 
         <div class="page-content">
             <div class="search-section" style="margin-bottom:20px;">
-                <form method="GET" class="search-bar" style="width: 100%; display: flex; gap:12px;">
-                    <div class="search-input-wrapper" style="flex:1; width: 100%;">
+                <form method="GET" class="search-bar" style="gap:12px;">
+                    <div class="search-input-wrapper" style="flex:1;">
                         <i class="fas fa-search"></i>
-                        <input type="text" name="search" placeholder="Cari menu (Tekan Enter)..." value="{{ request('search') }}" style="width: 100%;">
+                        <input type="text" name="search" placeholder="Cari menu... (Tekan Enter)" value="{{ request('search') }}">
                     </div>
                     <select name="category_id" class="form-control" style="max-width:200px;" onchange="this.form.submit()">
                         <option value="">Semua Kategori</option>
@@ -53,7 +53,7 @@
                                         <div style="display:flex;align-items:center;gap:12px;">
                                             <div style="width:50px;height:50px;border-radius:10px;background:var(--cream-dark);display:flex;align-items:center;justify-content:center;font-size:1.5rem;overflow:hidden;">
                                                 @if($menu->image)
-                                                    <img src="{{ Str::startsWith($menu->image, 'http') ? $menu->image : asset('storage/' . $menu->image) }}" style="width:100%;height:100%;object-fit:cover;">
+                                                    <img src="{{ \Illuminate\Support\Str::startsWith($menu->image, 'http') ? $menu->image : asset('storage/' . $menu->image) }}" style="width:100%;height:100%;object-fit:cover;">
                                                 @else
                                                     {{ $menu->category->icon ?? '🍽️' }}
                                                 @endif
@@ -78,11 +78,13 @@
                                     </td>
                                     <td>
                                         <div style="display:flex;gap:4px;">
-                                            <button class="btn btn-xs {{ $menu->is_available ? 'btn-warning' : 'btn-success' }}" onclick="toggleMenuStatus({{ $menu->id }})" title="{{ $menu->is_available ? 'Sembunyikan Menu (Habis)' : 'Tampilkan Kembali' }}">
-                                                <i class="fas {{ $menu->is_available ? 'fa-eye-slash' : 'fa-eye' }}"></i>
-                                            </button>
-                                            <button class="btn btn-xs btn-info" onclick='openEditMenu(@json($menu))'><i class="fas fa-edit"></i></button>
-                                            <button class="btn btn-xs btn-danger" onclick="deleteMenu({{ $menu->id }})"><i class="fas fa-trash"></i></button>
+                                            @if($menu->is_available)
+                                                <button class="btn btn-xs btn-warning" title="Tandai Habis" onclick="toggleAvailability({{ $menu->id }})"><i class="fas fa-eye-slash"></i></button>
+                                            @else
+                                                <button class="btn btn-xs btn-success" title="Tandai Tersedia" onclick="toggleAvailability({{ $menu->id }})"><i class="fas fa-eye"></i></button>
+                                            @endif
+                                            <button class="btn btn-xs btn-info" title="Edit" onclick='openEditMenu(@json($menu))'><i class="fas fa-edit"></i></button>
+                                            <button class="btn btn-xs btn-danger" title="Hapus" onclick="deleteMenu({{ $menu->id }})"><i class="fas fa-trash"></i></button>
                                         </div>
                                     </td>
                                 </tr>
@@ -239,11 +241,10 @@
         } catch (e) { showToast(e.message, 'error'); }
     }
 
-    async function toggleMenuStatus(id) {
-        if (!confirm('Ubah status ketersediaan menu ini?')) return;
+    async function toggleAvailability(id) {
         try {
             const resp = await apiCall(`/superadmin/menus/${id}/toggle`, 'PATCH');
-            showToast(resp.message || 'Status berhasil diubah');
+            showToast(resp.message);
             setTimeout(() => location.reload(), 1000);
         } catch (e) { showToast(e.message, 'error'); }
     }

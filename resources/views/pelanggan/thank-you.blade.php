@@ -22,20 +22,10 @@
                     <i class="fas fa-check"></i>
                 </div>
                 
-                <h1 style="color: var(--text-primary); margin-bottom: 10px; font-size: 2.2rem; font-weight: 800;">
-                    @if($order->payment && $order->payment->status === 'pending')
-                        Pesanan Berhasil Dicatat!
-                    @else
-                        Terima Kasih!
-                    @endif
-                </h1>
+                <h1 style="color: var(--text-primary); margin-bottom: 10px; font-size: 2.2rem; font-weight: 800;">Terima Kasih!</h1>
                 <p style="color: var(--text-muted); font-size: 1.1rem; margin-bottom: 30px; line-height: 1.6;">
                     Telah berbelanja di <strong style="color: var(--terracotta);">{{ $global_settings['restaurant_name'] ?? 'Toko RasaKita' }}</strong>.<br>
-                    @if($order->payment && $order->payment->status === 'pending')
-                        Satu langkah lagi! Upload bukti pembayaran Anda untuk pesanan <strong>#{{ $order->order_number }}</strong> agar pesanan dapat segera diproses.
-                    @else
-                        Pembayaran Anda untuk pesanan <strong>#{{ $order->order_number }}</strong> telah kami terima dan pesanan Anda sedang kami proses.
-                    @endif
+                    Pembayaran Anda untuk pesanan <strong>#{{ $order->order_number }}</strong> telah kami terima dan pesanan Anda sedang kami proses.
                 </p>
 
                 <div style="background: var(--cream); border-radius: 12px; padding: 20px; margin-bottom: 30px; display: inline-block; text-align: left; width: 100%; max-width: 400px;">
@@ -52,24 +42,6 @@
                         <strong>{{ $order->type === 'dine_in' ? 'Dine In' : 'Takeaway' }}</strong>
                     </div>
                 </div>
-
-                @if($order->payment && $order->payment->status === 'pending')
-                    <div style="background: rgba(198, 123, 92, 0.05); border: 1px dashed var(--terracotta); border-radius: 12px; padding: 25px; margin-bottom: 30px; text-align: left; margin-left: auto; margin-right: auto; max-width: 400px;">
-                        <h4 style="margin-bottom: 15px; color: var(--text-secondary); font-size: 1.1rem; text-align: center;"><i class="fas fa-camera"></i> Upload Bukti Pembayaran</h4>
-                        <form action="{{ route('pelanggan.payment.upload', $order->id) }}" method="POST" enctype="multipart/form-data">
-                            @csrf
-                            <div class="form-group" style="margin-bottom: 15px;">
-                                <label style="font-size: 0.9rem; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 8px;">Pilih Gambar Struk/Bukti Transfer</label>
-                                <input type="file" name="payment_proof" required style="display: block; width: 100%; padding: 10px; font-size: 1rem; cursor: pointer; border: 1px solid #ddd; border-radius: var(--radius-md); background: #fff;" accept="image/*">
-                            </div>
-                            <button type="submit" class="btn btn-primary" style="width: 100%; font-size: 1.05rem; padding: 12px;"><i class="fas fa-upload"></i> Konfirmasi Pembayaran</button>
-                        </form>
-                    </div>
-                @elseif($order->payment && $order->payment->status === 'waiting_approval')
-                    <div class="alert alert-success" style="margin-bottom: 30px; text-align: center; border-radius: 8px; padding: 15px; max-width: 400px; margin-left: auto; margin-right: auto;">
-                        <i class="fas fa-clock"></i> Bukti pembayaran telah diunggah! Sedang diverifikasi admin.
-                    </div>
-                @endif
 
                 <div style="display: flex; gap: 15px; justify-content: center; flex-wrap: wrap;">
                     <a href="{{ route('pelanggan.orders.detail', $order->id) }}" class="btn btn-outline" style="border-radius: 30px; padding: 12px 30px;"><i class="fas fa-receipt"></i> Detail Pesanan</a>

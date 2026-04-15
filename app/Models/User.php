@@ -56,6 +56,14 @@ class User extends Authenticatable
         return $this->role === 'pelanggan';
     }
 
+    public function isOnline(): bool
+    {
+        return \Illuminate\Support\Facades\DB::table('sessions')
+            ->where('user_id', $this->id)
+            ->where('last_activity', '>=', time() - 300) // 5 minutes (300 seconds)
+            ->exists();
+    }
+
     public function orders()
     {
         return $this->hasMany(Order::class);
@@ -74,13 +82,5 @@ class User extends Authenticatable
     public function reviews()
     {
         return $this->hasMany(Review::class);
-    }
-    
-    public function isOnline()
-    {
-        return \Illuminate\Support\Facades\DB::table('sessions')
-            ->where('user_id', $this->id)
-            ->where('last_activity', '>', time() - config('session.lifetime') * 60)
-            ->exists();
     }
 }

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'RasaKita') - Sistem Manajemen Pemesanan Kuliner</title>
-    <meta name="description" content="RasaKita - Sistem Manajemen Pemesanan Kuliner Nusantara">
+    <title>@yield('title', \App\Models\Setting::getValue('restaurant_name', 'RasaKita'))</title>
+    <meta name="description" content="{{ \App\Models\Setting::getValue('restaurant_name', 'RasaKita') }} - Sistem Manajemen Pemesanan Kuliner Nusantara">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css" rel="stylesheet">
     <link href="https://cdnjs.cloudflare.com/ajax/libs/cropperjs/1.5.13/cropper.min.css" rel="stylesheet">
@@ -454,7 +454,6 @@
             color: var(--white);
             font-weight: 700;
             font-size: 1rem;
-            overflow: hidden;
         }
 
         .user-name {
@@ -785,11 +784,10 @@
 
         .search-input-wrapper input {
             width: 100%;
-            height: 55px; /* Larger input */
-            padding: 0 20px 0 50px;
+            padding: 14px 20px 14px 50px;
             border: 2px solid var(--cream-darker);
             border-radius: 50px; /* Pill shape */
-            font-size: 1.05rem;
+            font-size: 1rem;
             font-family: inherit;
             outline: none;
             transition: var(--transition);
@@ -802,14 +800,8 @@
 
         .search-bar button[type="submit"] {
             border-radius: 50px;
-            height: 42px; /* Smaller button */
-            padding: 0 18px; /* Narrower button padding */
+            padding: 10px 24px;
             font-size: 0.9rem;
-            font-weight: 600;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 6px;
         }
 
         .category-filters {
@@ -1127,51 +1119,6 @@
             display: block;
             opacity: 1;
         }
-
-        /* Cart Sidepanel */
-        .cart-sidepanel {
-            position: fixed;
-            top: 0;
-            right: -400px;
-            width: 400px;
-            height: 100vh;
-            background: var(--cream);
-            box-shadow: -5px 0 20px rgba(0,0,0,0.1);
-            z-index: 1050;
-            transition: right 0.3s ease;
-            display: flex;
-            flex-direction: column;
-        }
-
-        .cart-sidepanel.open {
-            right: 0;
-        }
-
-        .cart-sidepanel-header {
-            padding: 20px;
-            border-bottom: 1px solid var(--cream-darker);
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            background: rgba(255, 255, 255, 0.85);
-            backdrop-filter: blur(10px);
-        }
-
-        .cart-sidepanel-body {
-            flex: 1;
-            overflow-y: auto;
-            padding: 20px;
-        }
-
-        .cart-sidepanel-footer {
-            padding: 20px;
-            background: var(--white);
-            border-top: 1px solid var(--cream-darker);
-        }
-
-        @media (max-width: 400px) {
-            .cart-sidepanel { width: 100%; right: -100%; }
-        }
     </style>
     @yield('styles')
 </head>
@@ -1331,8 +1278,8 @@
 
         function cropImage() {
             if (!cropper) return;
-            const canvas = cropper.getCroppedCanvas({ width: 400, height: 400 });
-            croppedAvatarBase64 = canvas.toDataURL('image/jpeg', 0.95);
+            const canvas = cropper.getCroppedCanvas({ width: 200, height: 200 });
+            croppedAvatarBase64 = canvas.toDataURL('image/jpeg');
             
             // Show preview
             const textEl = document.getElementById('currentProfileImageText');
@@ -1372,120 +1319,6 @@
         }
     </script>
     @endauth
-
-    {{-- Cart Sidepanel --}}
-    @if(auth()->check() && auth()->user()->role === 'pelanggan')
-    <div class="sidebar-overlay" id="cartOverlay" onclick="closeCart()"></div>
-    <div class="cart-sidepanel" id="cartSidepanel">
-        <div class="cart-sidepanel-header">
-            <h3 style="margin:0;"><i class="fas fa-shopping-cart" style="color:var(--terracotta);"></i> Keranjang Saya</h3>
-            <button onclick="closeCart()" style="background:none;border:none;font-size:1.2rem;cursor:pointer;color:var(--text-muted);"><i class="fas fa-times"></i></button>
-        </div>
-        <div class="cart-sidepanel-body" id="cartSidepanelBody">
-            <div style="text-align:center;padding:40px 0;color:var(--text-muted);">
-                <i class="fas fa-spinner fa-spin" style="font-size:2rem;margin-bottom:10px;"></i>
-                <p>Memuat keranjang...</p>
-            </div>
-        </div>
-        <div class="cart-sidepanel-footer" id="cartSidepanelFooter">
-            <div style="display:flex;justify-content:space-between;margin-bottom:15px;font-weight:600;">
-                <span>Subtotal</span>
-                <span id="cartSidepanelTotal">Rp 0</span>
-            </div>
-            <a href="{{ route('pelanggan.checkout') }}" class="btn btn-primary" style="width:100%;">Lanjut ke Pembayaran</a>
-        </div>
-    </div>
-    
-    <script>
-        function openCart() {
-            document.getElementById('cartSidepanel').classList.add('open');
-            document.getElementById('cartOverlay').classList.add('active');
-            renderCart();
-        }
-        
-        function closeCart() {
-            document.getElementById('cartSidepanel').classList.remove('open');
-            document.getElementById('cartOverlay').classList.remove('active');
-        }
-        
-        function renderCart(cartData = null) {
-            if (cartData) {
-                updateCartUI(cartData);
-            } else {
-                fetch('/pelanggan/cart/data', { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
-                .then(res => res.json())
-                .then(data => updateCartUI(data))
-                .catch(e => document.getElementById('cartSidepanelBody').innerHTML = '<p style="text-align:center;">Gagal memuat keranjang.</p>');
-            }
-        }
-        
-        function updateCartUI(data) {
-            const body = document.getElementById('cartSidepanelBody');
-            const totalEl = document.getElementById('cartSidepanelTotal');
-            
-            if (!data.cart || Object.keys(data.cart).length === 0) {
-                body.innerHTML = `
-                    <div style="text-align:center;padding:40px 0;color:var(--text-muted);">
-                        <i class="fas fa-shopping-basket" style="font-size:3rem;margin-bottom:15px;color:var(--cream-darker);"></i>
-                        <p>Keranjang masih kosong</p>
-                    </div>`;
-                totalEl.textContent = 'Rp 0';
-                return;
-            }
-            
-            let html = '';
-            for (let id in data.cart) {
-                const item = data.cart[id];
-                html += `
-                    <div style="display:flex;background:var(--white);border-radius:var(--radius-sm);padding:10px;margin-bottom:10px;box-shadow:var(--shadow-sm);border:1px solid var(--cream-dark);">
-                        <div style="width:60px;height:60px;background:var(--cream-darker);border-radius:4px;margin-right:12px;overflow:hidden;flex-shrink:0;">
-                            ${item.image ? `<img src="${item.image.startsWith('http') ? item.image : '/storage/' + item.image}" style="width:100%;height:100%;object-fit:cover;">` : '<div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:1.5rem;color:var(--white);">🍽️</div>'}
-                        </div>
-                        <div style="flex:1;">
-                            <h4 style="margin:0;font-size:0.95rem;color:var(--text-primary);margin-bottom:4px;">${item.name}</h4>
-                            <div style="font-size:0.85rem;color:var(--terracotta);font-weight:600;margin-bottom:8px;">Rp ${formatRupiahInternal(item.price)}</div>
-                            <div style="display:flex;align-items:center;gap:10px;">
-                                <div style="display:flex;align-items:center;background:var(--cream);border-radius:4px;overflow:hidden;">
-                                    <button onclick="updateCartItemCount(${id}, ${item.quantity - 1})" style="border:none;background:none;padding:2px 8px;cursor:pointer;">-</button>
-                                    <span style="font-size:0.85rem;font-weight:600;padding:2px 8px;background:var(--white);">${item.quantity}</span>
-                                    <button onclick="updateCartItemCount(${id}, ${item.quantity + 1})" style="border:none;background:none;padding:2px 8px;cursor:pointer;">+</button>
-                                </div>
-                                <button onclick="removeCartItemCount(${id})" style="border:none;background:none;color:var(--danger);cursor:pointer;font-size:0.85rem;"><i class="fas fa-trash"></i></button>
-                            </div>
-                        </div>
-                    </div>
-                `;
-            }
-            body.innerHTML = html;
-            totalEl.textContent = 'Rp ' + formatRupiahInternal(data.subtotal);
-            
-            // update badge
-            const count = Object.keys(data.cart).length;
-            const badge = document.getElementById('cartCount');
-            if (badge) badge.textContent = count;
-        }
-
-        async function updateCartItemCount(id, qty) {
-            if (qty < 1) { removeCartItemCount(id); return; }
-            try {
-                await apiCall(`/pelanggan/cart/update/${id}`, 'PATCH', {quantity: qty});
-                renderCart();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-
-        async function removeCartItemCount(id) {
-            try {
-                await apiCall(`/pelanggan/cart/remove/${id}`, 'DELETE');
-                renderCart();
-            } catch(e) { showToast(e.message, 'error'); }
-        }
-        
-        function formatRupiahInternal(amount) {
-            return new Intl.NumberFormat('id-ID').format(amount);
-        }
-    </script>
-    @endif
-
     @yield('scripts')
 </body>
 </html>

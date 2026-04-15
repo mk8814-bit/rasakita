@@ -22,7 +22,7 @@ class PelangganController extends Controller
 
         $categories = Category::orderBy('sort_order')->get();
 
-        $menusQuery = Menu::with('category');
+        $menusQuery = Menu::with('category')->where('is_available', true);
 
         if ($search) {
             $menusQuery->where(function ($q) use ($search) {
@@ -35,12 +35,11 @@ class PelangganController extends Controller
             $menusQuery->where('category_id', $categoryFilter);
         }
 
-        $menus = $menusQuery->orderByDesc('is_featured')->orderByDesc('avg_rating')->paginate(12);
+        $menus = $menusQuery->orderByDesc('is_featured')->orderByDesc('avg_rating')->simplePaginate(12);
 
         $favoriteIds = Auth::user()->favorites()->pluck('menu_id')->toArray();
-        $activeOrder = Auth::user()->orders()->whereNotIn('status', ['completed', 'cancelled'])->latest()->first();
 
-        return view('pelanggan.dashboard', compact('menus', 'categories', 'search', 'categoryFilter', 'favoriteIds', 'activeOrder'));
+        return view('pelanggan.dashboard', compact('menus', 'categories', 'search', 'categoryFilter', 'favoriteIds'));
     }
 
     public function toggleFavorite(Request $request, Menu $menu)
@@ -90,32 +89,12 @@ class PelangganController extends Controller
         foreach ($cart as $item) {
             $subtotal += $item['price'] * $item['quantity'];
         }
-        $taxRate = \App\Models\Setting::getValue('tax_percentage', 10) / 100;
-        $tax = $subtotal * $taxRate;
+        $taxPercent = \App\Models\Setting::getValue('tax_percentage', 10);
+        $tax = $subtotal * ($taxPercent / 100);
         $total = $subtotal + $tax;
         
         return response()->json([
             'message' => 'Ditambahkan ke keranjang', 
-            'count' => count($cart),
-            'cart' => $cart,
-            'subtotal' => $subtotal,
-            'tax' => $tax,
-            'total' => $total
-        ]);
-    }
-
-    public function getCartData()
-    {
-        $cart = session()->get('cart', []);
-        $subtotal = 0;
-        foreach ($cart as $item) {
-            $subtotal += $item['price'] * $item['quantity'];
-        }
-        $taxRate = \App\Models\Setting::getValue('tax_percentage', 10) / 100;
-        $tax = $subtotal * $taxRate;
-        $total = $subtotal + $tax;
-        
-        return response()->json([
             'count' => count($cart),
             'cart' => $cart,
             'subtotal' => $subtotal,
@@ -171,8 +150,8 @@ class PelangganController extends Controller
         foreach ($cart as $item) {
             $subtotal += $item['price'] * $item['quantity'];
         }
-        $taxRate = \App\Models\Setting::getValue('tax_percentage', 10) / 100;
-        $tax = $subtotal * $taxRate;
+        $taxPercent = \App\Models\Setting::getValue('tax_percentage', 10);
+        $tax = $subtotal * ($taxPercent / 100);
         $total = $subtotal + $tax;
 
         $order = Order::create([
@@ -221,15 +200,39 @@ class PelangganController extends Controller
         return view('pelanggan.payment', compact('order'));
     }
 
-    public function paymentInstruction(Order $order)
+    public function paymentCallback(Request $request, Order $order)
     {
         if ($order->user_id !== Auth::id()) {
             abort(403);
         }
 
-        $order->load('items.menu', 'payment');
+        $order->payment->update([
+            'status' => 'waiting_approval',
+            'paid_at' => now(),
+        ]);
 
-        return view('pelanggan.payment-instruction', compact('order'));
+        $order->update(['status' => 'confirmed']);
+
+        return response()->json([
+            'message' => 'Pembayaran berhasil, menunggu konfirmasi',
+            'redirect_url' => route('pelanggan.payment.success', $order->id)
+        ]);
+    }
+
+    public function paymentSuccess(Order $order)
+    {
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
+        return view('pelanggan.payment-success', compact('order'));
+    }
+
+    public function paymentThankyou(Order $order)
+    {
+        if ($order->user_id !== Auth::id()) {
+            abort(403);
+        }
+        return view('pelanggan.payment-thankyou', compact('order'));
     }
 
     public function uploadPaymentProof(Request $request, Order $order)
@@ -250,39 +253,13 @@ class PelangganController extends Controller
             $order->update(['status' => 'confirmed']);
         }
 
-        return redirect()->route('pelanggan.thank-you', $order->id)->with('success', 'Bukti pembayaran berhasil diupload. Pesanan sedang diproses.');
-    }
-
-    public function paymentCallback(Request $request, Order $order)
-    {
-        if ($order->user_id !== Auth::id()) {
-            abort(403);
-        }
-
-        $order->payment->update([
-            'status' => 'waiting_approval', // simulated midtrans success
-            'paid_at' => now(),
-        ]);
-
-        $order->update(['status' => 'confirmed']);
-
-        return response()->json(['message' => 'Pembayaran berhasil.']);
-    }
-
-    public function thankYou(Order $order)
-    {
-        if ($order->user_id !== Auth::id()) {
-            abort(403);
-        }
-        $order->load('items.menu');
-        return view('pelanggan.thank-you', compact('order'));
+        return redirect()->route('pelanggan.payment.thankyou', $order->id);
     }
 
     public function orders()
     {
-        $orders = Auth::user()->orders()->with('items.menu', 'payment')->orderByDesc('created_at')->paginate(10);
-        $activeOrder = Auth::user()->orders()->whereNotIn('status', ['completed', 'cancelled'])->latest()->first();
-        return view('pelanggan.orders', compact('orders', 'activeOrder'));
+        $orders = Auth::user()->orders()->with('items.menu', 'payment')->orderByDesc('created_at')->simplePaginate(10);
+        return view('pelanggan.orders', compact('orders'));
     }
 
     public function orderDetail(Order $order)

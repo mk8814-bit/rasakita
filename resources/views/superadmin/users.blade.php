@@ -20,10 +20,10 @@
         <div class="page-content">
             {{-- Filter --}}
             <div class="search-section" style="margin-bottom:20px;">
-                <form method="GET" class="search-bar" style="width: 100%; display: flex; gap:12px;">
-                    <div class="search-input-wrapper" style="flex:1; width: 100%;">
+                <form method="GET" class="search-bar" style="gap:12px;">
+                    <div class="search-input-wrapper" style="flex:1;">
                         <i class="fas fa-search"></i>
-                        <input type="text" name="search" placeholder="Cari nama atau email (Tekan Enter)..." value="{{ request('search') }}" style="width: 100%;">
+                        <input type="text" name="search" placeholder="Cari nama atau email... (Tekan Enter)" value="{{ request('search') }}">
                     </div>
                     <select name="role" class="form-control" style="max-width:180px;" onchange="this.form.submit()">
                         <option value="">Semua Role</option>
@@ -63,9 +63,13 @@
                                     <td>{{ $user->phone ?? '-' }}</td>
                                     <td><span class="badge badge-terracotta">{{ ucfirst($user->role) }}</span></td>
                                     <td>
-                                        <span class="badge {{ $user->isOnline() ? 'badge-success' : 'badge-danger' }}">
-                                            {{ $user->isOnline() ? 'Aktif' : 'Tidak Aktif' }}
-                                        </span>
+                                        @if(!$user->is_active)
+                                            <span class="badge badge-danger">Nonaktif (Banned)</span>
+                                        @elseif($user->isOnline())
+                                            <span class="badge badge-success">Sedang Digunakan</span>
+                                        @else
+                                            <span class="badge badge-secondary" style="background:#e5e7eb;color:#4b5563;">Tidak Digunakan</span>
+                                        @endif
                                     </td>
                                     <td style="font-size:0.82rem;color:var(--text-muted);">{{ $user->created_at->format('d/m/Y') }}</td>
                                     <td>

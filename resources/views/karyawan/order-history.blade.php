@@ -17,14 +17,13 @@
         <div class="page-content">
             <div class="search-section" style="margin-bottom:20px;">
                 <form method="GET" class="search-bar" style="gap:12px;">
-                    <select name="status" class="form-control" style="max-width:200px;">
+                    <select name="status" class="form-control" style="max-width:200px;" onchange="this.form.submit()">
                         <option value="">Semua Status</option>
                         <option value="completed" {{ request('status') == 'completed' ? 'selected' : '' }}>Selesai</option>
                         <option value="cancelled" {{ request('status') == 'cancelled' ? 'selected' : '' }}>Dibatalkan</option>
                         <option value="delivered" {{ request('status') == 'delivered' ? 'selected' : '' }}>Diantar</option>
                     </select>
-                    <input type="date" name="date" class="form-control" style="max-width:200px;" value="{{ request('date') }}">
-                    <button type="submit" class="btn btn-sm btn-primary"><i class="fas fa-filter"></i> Filter</button>
+                    <input type="date" name="date" class="form-control" style="max-width:200px;" value="{{ request('date') }}" onchange="this.form.submit()">
                 </form>
             </div>
 

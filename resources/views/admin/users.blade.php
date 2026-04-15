@@ -15,14 +15,6 @@
         </div>
 
         <div class="page-content">
-            <div class="search-section" style="margin-bottom:20px;">
-                <form method="GET" class="search-bar" style="width: 100%; display: flex; gap:12px;">
-                    <div class="search-input-wrapper" style="flex:1; width: 100%;">
-                        <i class="fas fa-search"></i>
-                        <input type="text" name="search" placeholder="Cari nama atau email (Tekan Enter)..." value="{{ request('search') }}" style="width: 100%;">
-                    </div>
-                </form>
-            </div>
             <div class="card">
                 <div class="card-header" style="display:flex;justify-content:space-between;align-items:center;">
                     <h3><i class="fas fa-users" style="color:var(--terracotta);"></i> Daftar Pengguna</h3>
@@ -53,9 +45,13 @@
                                     <td>{{ $user->phone ?? '-' }}</td>
                                     <td><span class="badge badge-terracotta">{{ ucfirst($user->role) }}</span></td>
                                     <td>
-                                        <span class="badge {{ $user->isOnline() ? 'badge-success' : 'badge-danger' }}">
-                                            {{ $user->isOnline() ? 'Aktif' : 'Tidak Aktif' }}
-                                        </span>
+                                        @if(!$user->is_active)
+                                            <span class="badge badge-danger">Nonaktif</span>
+                                        @elseif($user->isOnline())
+                                            <span class="badge badge-success">Sedang Digunakan</span>
+                                        @else
+                                            <span class="badge badge-secondary" style="background:#e5e7eb;color:#4b5563;">Tidak Digunakan</span>
+                                        @endif
                                     </td>
                                     <td>
                                         <div style="display:flex;gap:6px;">
@@ -150,13 +146,6 @@
                     <option value="pelanggan">Pelanggan</option>
                 </select>
             </div>
-            <div class="form-group">
-                <label>Status</label>
-                <select class="form-control" id="editUserStatus">
-                    <option value="1">Aktif</option>
-                    <option value="0">Tidak Aktif</option>
-                </select>
-            </div>
         </div>
         <div class="modal-footer">
             <button class="btn btn-sm btn-secondary" onclick="closeModal('editUserModal')">Batal</button>
@@ -223,7 +212,6 @@
         document.getElementById('editUserEmail').value = user.email;
         document.getElementById('editUserPhone').value = user.phone || '';
         document.getElementById('editUserRole').value = user.role;
-        document.getElementById('editUserStatus').value = user.is_active ? '1' : '0';
         openModal('editUserModal');
     }
 
@@ -235,7 +223,6 @@
                 email: document.getElementById('editUserEmail').value,
                 phone: document.getElementById('editUserPhone').value,
                 role: document.getElementById('editUserRole').value,
-                is_active: document.getElementById('editUserStatus').value == '1',
             });
             showToast('Data pengguna diperbarui');
             setTimeout(() => location.reload(), 1000);

@@ -2,22 +2,6 @@
 @section('title', 'Laporan - Admin')
 
 @section('content')
-<style>
-    @media print {
-        .sidebar, .top-bar-left button, .top-bar-right, .card-header { display: none !important; }
-        .main-content { margin-left: 0 !important; width: 100% !important; background: white !important; }
-        body { background: white !important; }
-        .card { box-shadow: none !important; border: 1px solid #ccc !important; }
-        .page-content { padding: 0 !important; }
-        #chart-card { display: none !important; }
-        .period-selection { display: none !important; }
-        .top-bar { display: none !important; }
-        .print-title { display: block !important; text-align: center; margin-bottom: 20px; }
-        .print-title h2 { margin: 0; font-size: 28px; }
-        .print-title p { margin: 5px 0 0 0; font-size: 16px; color: #555; }
-    }
-    .print-title { display: none; }
-</style>
 <div class="dashboard-layout">
     @include('layouts.sidebar')
 
@@ -38,16 +22,37 @@
 
         <div class="page-content">
             @if($period === 'monthly')
-                <div class="period-selection" style="margin-bottom:20px;display:flex;gap:8px;">
-                    <select onchange="window.location.href='{{ route('admin.reports') }}?period=monthly&year='+this.value" class="form-control" style="max-width:150px;">
-                        @for($y = date('Y'); $y >= date('Y') - 5; $y--)
-                            <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
-                        @endfor
-                    </select>
+                <div style="margin-bottom:20px;display:flex;justify-content:space-between;align-items:center;">
+                    <div style="display:flex;gap:8px;">
+                        <select onchange="window.location.href='{{ route('admin.reports') }}?period=monthly&year='+this.value" class="form-control" style="max-width:150px;">
+                            @for($y = date('Y'); $y >= date('Y') - 5; $y--)
+                                <option value="{{ $y }}" {{ $year == $y ? 'selected' : '' }}>{{ $y }}</option>
+                            @endfor
+                        </select>
+                    </div>
+                    <div style="display:flex;gap:8px;">
+                        <a href="{{ route('admin.reports.export', ['period' => $period, 'year' => $year, 'format' => 'csv']) }}" class="btn btn-sm btn-success">
+                            <i class="fas fa-file-excel"></i> Export Excel
+                        </a>
+                        <a href="{{ route('admin.reports.export', ['period' => $period, 'year' => $year, 'format' => 'pdf']) }}" class="btn btn-sm btn-danger">
+                            <i class="fas fa-file-pdf"></i> Export PDF
+                        </a>
+                    </div>
+                </div>
+            @else
+                <div style="margin-bottom:20px;display:flex;justify-content:flex-end;">
+                    <div style="display:flex;gap:8px;">
+                        <a href="{{ route('admin.reports.export', ['period' => $period, 'year' => $year, 'format' => 'csv']) }}" class="btn btn-sm btn-success">
+                            <i class="fas fa-file-excel"></i> Export Excel
+                        </a>
+                        <a href="{{ route('admin.reports.export', ['period' => $period, 'year' => $year, 'format' => 'pdf']) }}" class="btn btn-sm btn-danger">
+                            <i class="fas fa-file-pdf"></i> Export PDF
+                        </a>
+                    </div>
                 </div>
             @endif
 
-            <div id="chart-card" class="card" style="margin-bottom:24px;">
+            <div class="card" style="margin-bottom:24px;">
                 <div class="card-header">
                     <h3><i class="fas fa-chart-bar" style="color:var(--terracotta);"></i> Grafik Pendapatan</h3>
                 </div>
@@ -57,16 +62,8 @@
             </div>
 
             <div class="card">
-                <div class="print-title">
-                    <h2>RasaKita</h2>
-                    <p>Laporan Pendapatan {{ $period === 'monthly' ? 'Bulanan' : 'Tahunan' }}</p>
-                </div>
-                <div class="card-header" style="display: flex; justify-content: space-between; align-items: center;">
-                    <h3 style="margin: 0;"><i class="fas fa-table" style="color:var(--terracotta);"></i> Detail Laporan</h3>
-                    <div style="display: flex; gap: 10px;">
-                        <button class="btn btn-sm" style="background: white; border: 1px solid #ccc;" onclick="window.print()"><i class="fas fa-file-pdf" style="color: red;"></i> Print PDF</button>
-                        <button class="btn btn-sm btn-primary" style="background: #28a745; border: none; color: white;" onclick="exportExcel()"><i class="fas fa-file-excel"></i> Export Excel</button>
-                    </div>
+                <div class="card-header">
+                    <h3><i class="fas fa-table" style="color:var(--terracotta);"></i> Detail Laporan</h3>
                 </div>
                 <div class="card-body" style="padding:0;">
                     <table class="data-table">
@@ -131,24 +128,5 @@
             }
         }
     });
-
-    function exportExcel() {
-        let csvContent = "data:text/csv;charset=utf-8,\uFEFF";
-        csvContent += "Periode;Jumlah Transaksi;Total Pendapatan;Rata-rata per Transaksi\n";
-        data.forEach(function(row) {
-            let period = `"${row.period_name}"`;
-            let count = row.count;
-            let total = row.total;
-            let avg = Math.floor(total / Math.max(count, 1));
-            csvContent += period + ";" + count + ";" + total + ";" + avg + "\n";
-        });
-        const encodedUri = encodeURI(csvContent);
-        const link = document.createElement("a");
-        link.setAttribute("href", encodedUri);
-        link.setAttribute("download", "laporan_pendapatan.csv");
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-    }
 </script>
 @endsection

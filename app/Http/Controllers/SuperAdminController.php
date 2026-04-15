@@ -156,11 +156,11 @@ class SuperAdminController extends Controller
         return response()->json(['message' => 'Menu berhasil dihapus']);
     }
 
-    public function toggleMenuStatus(Menu $menu)
+    public function toggleMenuAvailability(Menu $menu)
     {
         $menu->update(['is_available' => !$menu->is_available]);
-        $msg = $menu->is_available ? 'Menu dipulihkan menjadi Tersedia' : 'Menu telah disembunyikan (Habis)';
-        return response()->json(['message' => $msg]);
+        $status = $menu->is_available ? 'Tersedia' : 'Habis';
+        return response()->json(['message' => 'Status menu diubah menjadi ' . $status, 'is_available' => $menu->is_available]);
     }
 
     // ---- CATEGORY MANAGEMENT ----

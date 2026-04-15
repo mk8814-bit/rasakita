@@ -81,11 +81,6 @@
                                     <strong style="color:var(--terracotta);">Rp {{ number_format($payment->amount, 0, ',', '.') }}</strong>
                                 </div>
                                 <div style="display:flex;gap:8px;margin-top:12px;">
-                                    @if($payment->payment_proof)
-                                        <a href="{{ asset('storage/' . $payment->payment_proof) }}" target="_blank" class="btn btn-xs btn-outline-primary" style="margin-right:4px;">
-                                            <i class="fas fa-image"></i> Lihat Bukti
-                                        </a>
-                                    @endif
                                     <button class="btn btn-xs btn-success" onclick="approvePayment({{ $payment->id }})">
                                         <i class="fas fa-check"></i> Setujui
                                     </button>

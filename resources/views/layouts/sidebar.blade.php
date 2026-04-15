@@ -1,7 +1,7 @@
 {{-- Sidebar component reusable across all dashboards --}}
 <aside class="sidebar" id="sidebar">
     <div class="sidebar-brand">
-        <h2><i class="fas fa-utensils"></i> {{ $global_settings['restaurant_name'] ?? 'RasaKita' }}</h2>
+        <h2><i class="fas fa-utensils"></i> {{ \App\Models\Setting::getValue('restaurant_name', 'RasaKita') }}</h2>
         <small>{{ ucfirst(auth()->user()->role) }} Panel</small>
     </div>
 
@@ -23,9 +23,9 @@
             <li><a href="{{ route('admin.payments') }}" class="{{ request()->routeIs('admin.payments') ? 'active' : '' }}"><i class="fas fa-credit-card"></i> Pembayaran</a></li>
             <li><a href="{{ route('admin.reports') }}" class="{{ request()->routeIs('admin.reports') ? 'active' : '' }}"><i class="fas fa-file-alt"></i> Laporan</a></li>
             <li class="sidebar-divider"></li>
-            <li class="sidebar-section-title">Manajemen</li>
+            <li class="sidebar-section-title">Pengguna</li>
             <li><a href="{{ route('admin.users') }}" class="{{ request()->routeIs('admin.users') ? 'active' : '' }}"><i class="fas fa-users"></i> Kelola Pengguna</a></li>
-            <li><a href="{{ route('admin.menus') }}" class="{{ request()->routeIs('admin.menus') ? 'active' : '' }}"><i class="fas fa-utensils"></i> Kelola Menu</a></li>
+
         @elseif(auth()->user()->role === 'karyawan')
             <li class="sidebar-section-title">Menu Utama</li>
             <li><a href="{{ route('karyawan.dashboard') }}" class="{{ request()->routeIs('karyawan.dashboard') ? 'active' : '' }}"><i class="fas fa-tasks"></i> Pesanan Masuk</a></li>
